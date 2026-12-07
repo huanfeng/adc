@@ -36,4 +36,4 @@ try {
     Copy-Item "$tmp\adc.exe" "$dir\adc.exe" -Force
 } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 Set-UserPath $dir $true
-Write-Host "已安装到 $dir\adc.exe（新开终端后生效）"
+Write-Host (T "installed to $dir\adc.exe (open a new terminal)" "已安装到 $dir\adc.exe（新开终端后生效）")
