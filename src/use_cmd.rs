@@ -18,7 +18,14 @@ fn valid_serial(s: &str) -> bool {
     !s.is_empty() && s.len() <= 128 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:-@".contains(&b))
 }
 
-fn emit(sh: Sh, serial: Option<&str>) {
+/// 输出可被 eval 的语句。序列号在此统一校验（含 adb 返回的设备序列号），不合法则拒绝输出。
+fn emit(sh: Sh, serial: Option<&str>) -> i32 {
+    if let Some(s) = serial {
+        if !valid_serial(s) {
+            eprintln!("{}", t(Msg::UseBadSerial, &[&s]));
+            return 1;
+        }
+    }
     let stmt = match (sh, serial) {
         (Sh::Posix, Some(s)) => format!("export ANDROID_SERIAL='{s}'"),
         (Sh::Posix, None) => "unset ANDROID_SERIAL".to_string(),
@@ -32,6 +39,7 @@ fn emit(sh: Sh, serial: Option<&str>) {
         Some(s) => eprintln!("{}", t(Msg::UseSet, &[&s])),
         None => eprintln!("{}", t(Msg::UseCleared, &[])),
     }
+    0
 }
 
 fn print_list(devs: &[picker::Device], current: Option<&str>) {
@@ -92,8 +100,7 @@ pub fn run(args: &[String], adb: &PathBuf) -> i32 {
     };
 
     if is_clear {
-        emit(sh, None);
-        return 0;
+        return emit(sh, None);
     }
     let devs = crate::list_devices(adb);
     if is_list {
@@ -112,12 +119,10 @@ pub fn run(args: &[String], adb: &PathBuf) -> i32 {
         }
         return match picker::pick(&devs, current.as_deref(), true) {
             Pick::Item(i) => {
-                emit(sh, Some(&devs[i].serial));
-                0
+                emit(sh, Some(&devs[i].serial))
             }
             Pick::Clear => {
-                emit(sh, None);
-                0
+                emit(sh, None)
             }
             Pick::Cancel => {
                 eprintln!("{}", t(Msg::UseCancelled, &[]));
@@ -130,8 +135,7 @@ pub fn run(args: &[String], adb: &PathBuf) -> i32 {
         let idx: usize = target.parse().unwrap_or(usize::MAX);
         return match idx.checked_sub(1).and_then(|i| devs.get(i)) {
             Some(d) => {
-                emit(sh, Some(&d.serial));
-                0
+                emit(sh, Some(&d.serial))
             }
             None => {
                 eprintln!("{}", t(Msg::UseOutOfRange, &[&target, &devs.len()]));
@@ -147,6 +151,5 @@ pub fn run(args: &[String], adb: &PathBuf) -> i32 {
     if !devs.iter().any(|d| d.serial == target) {
         eprintln!("{}", t(Msg::UseNotInList, &[&target]));
     }
-    emit(sh, Some(target));
-    0
+    emit(sh, Some(target))
 }

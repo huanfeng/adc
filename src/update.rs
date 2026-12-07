@@ -100,9 +100,7 @@ fn do_update(args: &[String]) -> Result<(), String> {
         return Ok(());
     }
 
-    let tmp = std::env::temp_dir().join(format!("adc-update-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&tmp);
-    fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+    let tmp = make_private_dir().map_err(|e| e.to_string())?;
     let result = (|| -> Result<(), String> {
         let url = format!("https://github.com/{REPO}/releases/download/v{latest}/adc-{triple}.{ext}");
         println!("{}", t(Msg::UpdDownloading, &[&url]));
@@ -143,4 +141,31 @@ pub fn cleanup_old() {
         old.push(".old");
         let _ = fs::remove_file(old);
     }
+}
+
+/// 创建不可预测名称、仅属主可访问(0700)的暂存目录；用 create（非 create_all），
+/// 目录已存在则失败，避免复用他人预先放置的目录。
+fn make_private_dir() -> std::io::Result<PathBuf> {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let mut seed = nanos ^ ((std::process::id() as u128) << 64);
+    for _ in 0..16 {
+        // xorshift 混合，避免名称只依赖时间
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        let dir = std::env::temp_dir().join(format!("adc-update-{:x}", seed as u64 ^ (seed >> 64) as u64));
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut b = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            b.mode(0o700);
+        }
+        match b.create(&dir) {
+            Ok(()) => return Ok(dir),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "cannot create staging dir"))
 }
