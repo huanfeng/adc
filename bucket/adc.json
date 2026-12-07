@@ -1,25 +1,25 @@
 {
-    "version": "0.1.0",
-    "description": "adb 增强包装器：命令简写、局域网 IP 补全、多设备交互选择",
-    "homepage": "https://github.com/huanfeng/adc",
-    "license": "MIT",
-    "architecture": {
-        "64bit": {
-            "url": "https://github.com/huanfeng/adc/releases/download/v0.1.0/adc-x86_64-pc-windows-msvc.zip",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
-        }
-    },
-    "bin": "adc.exe",
-    "persist": "config.toml",
-    "env_set": {
-        "ADC_CONFIG": "$persist_dir\\config.toml"
-    },
-    "checkver": "github",
-    "autoupdate": {
-        "architecture": {
-            "64bit": {
-                "url": "https://github.com/huanfeng/adc/releases/download/v$version/adc-x86_64-pc-windows-msvc.zip"
-            }
-        }
+  "version": "0.1.0",
+  "description": "adb 增强包装器：命令简写、局域网 IP 补全、多设备交互选择",
+  "homepage": "https://github.com/huanfeng/adc",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/huanfeng/adc/releases/download/v0.1.0/adc-x86_64-pc-windows-msvc.zip",
+      "hash": "1e74b8b8f6116b15630a66b5989ec8a94e5cd2a47fc536e156ff8aa234e4b5cf"
     }
+  },
+  "bin": "adc.exe",
+  "persist": "config.toml",
+  "env_set": {
+    "ADC_CONFIG": "$persist_dir\\config.toml"
+  },
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/huanfeng/adc/releases/download/v$version/adc-x86_64-pc-windows-msvc.zip"
+      }
+    }
+  }
 }
