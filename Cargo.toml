@@ -1,0 +1,18 @@
+[package]
+name = "adc"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+console = "0.16.7"
+dirs = "7.0.0"
+local-ip-address = "0.6.15"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

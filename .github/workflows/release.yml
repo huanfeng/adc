@@ -1,0 +1,48 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest,  target: x86_64-pc-windows-msvc,    ext: zip }
+          - { os: ubuntu-latest,   target: x86_64-unknown-linux-gnu,  ext: tar.gz }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, ext: tar.gz }
+          - { os: macos-13,        target: x86_64-apple-darwin,       ext: tar.gz }
+          - { os: macos-latest,    target: aarch64-apple-darwin,      ext: tar.gz }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --target ${{ matrix.target }}
+      - name: Package (unix)
+        if: matrix.ext == 'tar.gz'
+        run: tar -czf adc-${{ matrix.target }}.tar.gz -C target/${{ matrix.target }}/release adc
+      - name: Package (windows)
+        if: matrix.ext == 'zip'
+        shell: pwsh
+        run: Compress-Archive -Path target/${{ matrix.target }}/release/adc.exe -DestinationPath adc-${{ matrix.target }}.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: adc-${{ matrix.target }}.${{ matrix.ext }}
+  manifest:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Update scoop manifest
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v$v/adc-x86_64-pc-windows-msvc.zip" -OutFile adc.zip
+          ./scripts/update-manifest.ps1 -Version $v -Zip adc.zip
+          Remove-Item adc.zip
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git commit -am "chore: update scoop manifest to $v"
+          git push origin main
