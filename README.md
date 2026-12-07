@@ -15,7 +15,7 @@ A cross-platform (Rust) wrapper around `adb`. All native adb arguments pass thro
 |---|---|
 | Linux / macOS | `curl -fsSL https://raw.githubusercontent.com/huanfeng/adc/main/install.sh \| sh` |
 | Windows (PowerShell) | `irm https://raw.githubusercontent.com/huanfeng/adc/main/install.ps1 \| iex` |
-| Scoop | `scoop bucket add adc https://github.com/huanfeng/adc` then `scoop install adc` |
+| Scoop | `scoop bucket add huanfeng https://github.com/huanfeng/scoop-bucket` then `scoop install huanfeng/adc` |
 
 ## Uninstall
 
@@ -67,4 +67,4 @@ de = "devices"
 
 ## Release
 
-Push a tag `vX.Y.Z`; GitHub Actions builds five platforms and updates `bucket/adc.json` (version and hash).
+Push a tag `vX.Y.Z`; GitHub Actions builds five platforms and notifies [huanfeng/scoop-bucket](https://github.com/huanfeng/scoop-bucket) to update its manifest (needs the `SCOOP_BUCKET_GITHUB_TOKEN` secret; otherwise the bucket picks it up automatically within ~4h).

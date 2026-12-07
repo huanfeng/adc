@@ -36,22 +36,33 @@ jobs:
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: adc-${{ matrix.target }}.${{ matrix.ext }}
-  manifest:
+  notify-scoop-bucket:
     needs: build
+    runs-on: ubuntu-latest
     permissions:
-      contents: write
-    runs-on: windows-latest
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }
-      - name: Update scoop manifest
-        shell: pwsh
+      - name: Notify huanfeng/scoop-bucket
+        env:
+          TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
+          VERSION: ${{ github.ref_name }}
         run: |
-          $v = '${{ github.ref_name }}'.TrimStart('v')
-          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v$v/adc-x86_64-pc-windows-msvc.zip" -OutFile adc.zip
-          ./scripts/update-manifest.ps1 -Version $v -Zip adc.zip
-          Remove-Item adc.zip
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git commit -am "chore: update scoop manifest to $v"
-          git push origin main
+          set -euo pipefail
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::SCOOP_BUCKET_GITHUB_TOKEN is not set; the bucket's Excavator will pick up the release within ~4h"
+            exit 0
+          fi
+          VERSION="${VERSION#v}"
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $TOKEN" \
+            https://api.github.com/repos/huanfeng/scoop-bucket/dispatches \
+            -d "$(jq -n \
+              --arg repo "${{ github.repository }}" \
+              --arg version "$VERSION" \
+              '{event_type: "update-scoop-manifest", client_payload: {
+                app: "adc", repo: $repo, version: $version,
+                asset_name: "adc-x86_64-pc-windows-msvc.zip",
+                bin: "adc.exe,setadb.cmd",
+                description: "Wrapper around adb: command abbreviations, LAN IP completion, interactive device picker, setadb shell integration",
+                homepage: "https://github.com/huanfeng/adc", license: "MIT"}}')"

@@ -15,7 +15,7 @@ adb 的增强包装器（Rust，跨平台），完全透传 adb 原生参数：
 |---|---|
 | Linux / macOS | `curl -fsSL https://raw.githubusercontent.com/huanfeng/adc/main/install.sh \| sh` |
 | Windows (PowerShell) | `irm https://raw.githubusercontent.com/huanfeng/adc/main/install.ps1 \| iex` |
-| Scoop | `scoop bucket add adc https://github.com/huanfeng/adc` 然后 `scoop install adc` |
+| Scoop | `scoop bucket add huanfeng https://github.com/huanfeng/scoop-bucket` 然后 `scoop install huanfeng/adc` |
 
 ## 卸载
 
@@ -67,4 +67,4 @@ de = "devices"
 
 ## 发布
 
-打 tag `vX.Y.Z` 并推送，GitHub Actions 会构建五个平台的产物，并自动更新 `bucket/adc.json` 的版本与哈希。
+打 tag `vX.Y.Z` 并推送，GitHub Actions 会构建五个平台的产物，并通知 [huanfeng/scoop-bucket](https://github.com/huanfeng/scoop-bucket) 更新清单（需要仓库密钥 `SCOOP_BUCKET_GITHUB_TOKEN`；没配置时 bucket 会在约 4 小时内自动发现新版本）。
