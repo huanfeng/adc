@@ -1,5 +1,5 @@
-use console::{Key, Term};
 use crate::i18n::{Msg, t};
+use console::{Key, Term};
 use std::io::Write;
 
 pub struct Device {
@@ -7,26 +7,39 @@ pub struct Device {
     pub desc: String,
 }
 
+pub enum Pick {
+    Item(usize),
+    Clear,
+    Cancel,
+}
+
 /// 在 stderr 上显示菜单（不污染 stdout）。方向键/j/k 移动，数字直选，回车确认，Esc/q 取消。
-pub fn pick(devices: &[Device]) -> Option<usize> {
+/// `allow_clear` 时多一个 0 号“清除”项；`current` 为当前生效的序列号，用 * 标记。
+pub fn pick(devices: &[Device], current: Option<&str>, allow_clear: bool) -> Pick {
     let mut term = Term::stderr();
     let mut cur = 0usize;
     let mut digits = String::new();
     let n = devices.len();
+    let lines = n + 1 + usize::from(allow_clear);
     let _ = term.hide_cursor();
     let mut first = true;
     let result = loop {
         if !first {
-            let _ = term.clear_last_lines(n + 1);
+            let _ = term.clear_last_lines(lines);
         }
         first = false;
-        let _ = writeln!(term, "{}{}", t(Msg::PickHeader, &[]), if digits.is_empty() { String::new() } else { format!(" > {digits}") });
+        let header = t(if allow_clear { Msg::PickHeaderClear } else { Msg::PickHeader }, &[]);
+        let _ = writeln!(term, "{header}{}", if digits.is_empty() { String::new() } else { format!(" > {digits}") });
+        if allow_clear {
+            let _ = writeln!(term, "   0. {}", t(Msg::ClearEntry, &[]));
+        }
         for (i, d) in devices.iter().enumerate() {
-            let line = format!("{:>2}. {}  {}", i + 1, d.serial, d.desc);
+            let mark = if current == Some(d.serial.as_str()) { '*' } else { ' ' };
+            let line = format!("{mark}{:>2}. {}  {}", i + 1, d.serial, d.desc);
             if i == cur {
-                let _ = writeln!(term, "\x1b[7m> {line}\x1b[0m");
+                let _ = writeln!(term, "\x1b[7m>{line}\x1b[0m");
             } else {
-                let _ = writeln!(term, "  {line}");
+                let _ = writeln!(term, " {line}");
             }
         }
         match term.read_key() {
@@ -38,13 +51,15 @@ pub fn pick(devices: &[Device]) -> Option<usize> {
                         cur = v - 1;
                     }
                 }
-                break Some(cur);
+                break Pick::Item(cur);
             }
+            Ok(Key::Char('0')) if allow_clear && digits.is_empty() => break Pick::Clear,
+            Ok(Key::Char('c')) if allow_clear => break Pick::Clear,
             Ok(Key::Char(c)) if c.is_ascii_digit() => {
                 digits.push(c);
                 match digits.parse::<usize>() {
-                    // 位数已到上限，或再补一位必定越界：立即选中
-                    Ok(v) if (1..=n).contains(&v) && v * 10 > n => break Some(v - 1),
+                    // 再补一位必定越界：立即选中
+                    Ok(v) if (1..=n).contains(&v) && v * 10 > n => break Pick::Item(v - 1),
                     Ok(v) if (1..=n).contains(&v) => cur = v - 1,
                     _ => digits.clear(),
                 }
@@ -52,11 +67,11 @@ pub fn pick(devices: &[Device]) -> Option<usize> {
             Ok(Key::Backspace) => {
                 digits.pop();
             }
-            Ok(Key::Escape) | Ok(Key::Char('q')) | Ok(Key::CtrlC) | Err(_) => break None,
+            Ok(Key::Escape) | Ok(Key::Char('q')) | Ok(Key::CtrlC) | Err(_) => break Pick::Cancel,
             _ => {}
         }
     };
-    let _ = term.clear_last_lines(n + 1);
+    let _ = term.clear_last_lines(lines);
     let _ = term.show_cursor();
     result
 }

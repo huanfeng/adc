@@ -34,6 +34,7 @@ try {
     Expand-Archive "$tmp\adc.zip" -DestinationPath $tmp -Force
     New-Item -ItemType Directory $dir -Force | Out-Null
     Copy-Item "$tmp\adc.exe" "$dir\adc.exe" -Force
+    if (Test-Path "$tmp\setadb.cmd") { Copy-Item "$tmp\setadb.cmd" "$dir\setadb.cmd" -Force }
 } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 Set-UserPath $dir $true
 Write-Host (T "installed to $dir\adc.exe (open a new terminal)" "已安装到 $dir\adc.exe（新开终端后生效）")

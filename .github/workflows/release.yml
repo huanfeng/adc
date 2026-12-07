@@ -19,6 +19,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Check tag matches Cargo.toml
+        shell: bash
+        run: test "v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)" = "$GITHUB_REF_NAME"
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --target ${{ matrix.target }}
       - name: Package (unix)
@@ -27,7 +30,9 @@ jobs:
       - name: Package (windows)
         if: matrix.ext == 'zip'
         shell: pwsh
-        run: Compress-Archive -Path target/${{ matrix.target }}/release/adc.exe -DestinationPath adc-${{ matrix.target }}.zip
+        run: |
+          target/${{ matrix.target }}/release/adc.exe init cmd | Out-File -Encoding ascii setadb.cmd
+          Compress-Archive -Path target/${{ matrix.target }}/release/adc.exe, setadb.cmd -DestinationPath adc-${{ matrix.target }}.zip
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: adc-${{ matrix.target }}.${{ matrix.ext }}

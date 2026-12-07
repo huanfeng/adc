@@ -25,6 +25,31 @@ A cross-platform (Rust) wrapper around `adb`. All native adb arguments pass thro
 | Windows (PowerShell) | `$env:ADC_UNINSTALL=1; irm .../install.ps1 \| iex` (`purge` also removes config) |
 | Scoop | `scoop uninstall adc` (`-p` also removes config) |
 
+## setadb: pick the device for the current shell
+
+`adc` can't change its parent shell's environment, so this works through a tiny shell function that evals the output of `adc use`:
+
+```
+adc init bash --install         # or: zsh | powershell | cmd
+```
+
+Then, in a new shell:
+
+```
+setadb            # menu: arrows / digits, 0 or c clears
+setadb 2          # by menu index
+setadb <serial>   # by serial
+setadb clear      # unset ANDROID_SERIAL
+setadb list       # list devices (* marks the current one)
+setadb -s         # show the current value
+```
+
+Once `ANDROID_SERIAL` is set, adc skips its own device menu. `adc init <shell> --uninstall` reverts. In CMD, `--install` writes `setadb.cmd` next to `adc.exe` (the Scoop and `install.ps1` packages already ship it). This replaces the standalone [setadb](https://github.com/huanfeng/setadb) scripts; uninstall them first to avoid name clashes.
+
+## Self-update
+
+`adc update` upgrades to the latest GitHub release (`--check` only checks, `--force` reinstalls). It relies on the system `curl` and `tar`. For Scoop installs it tells you to run `scoop update adc` instead.
+
 ## Configuration
 
 The UI language follows the system by default; override with env `ADC_LANG=en|zh` or the `lang` option.

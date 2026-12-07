@@ -25,6 +25,31 @@ adb 的增强包装器（Rust，跨平台），完全透传 adb 原生参数：
 | Windows (PowerShell) | `$env:ADC_UNINSTALL=1; irm .../install.ps1 \| iex`（设为 `purge` 同时删配置） |
 | Scoop | `scoop uninstall adc`（加 `-p` 同时删配置） |
 
+## setadb：为当前 shell 选择设备
+
+`adc` 作为子进程无法修改父 shell 的环境变量，所以通过一个小函数 eval `adc use` 的输出来实现：
+
+```
+adc init bash --install         # 或: zsh | powershell | cmd
+```
+
+之后在新开的 shell 中：
+
+```
+setadb            # 菜单选择：方向键 / 数字，0 或 c 清除
+setadb 2          # 按菜单序号
+setadb <serial>   # 按序列号
+setadb clear      # 清除 ANDROID_SERIAL
+setadb list       # 列出设备（* 标记当前）
+setadb -s         # 显示当前值
+```
+
+设置了 `ANDROID_SERIAL` 后，adc 自身不再弹设备菜单。`adc init <shell> --uninstall` 可撤销。CMD 下 `--install` 会在 `adc.exe` 旁生成 `setadb.cmd`（Scoop 包和 `install.ps1` 已自带）。它取代独立的 [setadb](https://github.com/huanfeng/setadb) 脚本，请先卸载旧版以免重名冲突。
+
+## 自升级
+
+`adc update` 升级到 GitHub 上的最新版本（`--check` 仅检查，`--force` 强制重装），依赖系统自带的 `curl` 和 `tar`。Scoop 安装的版本会提示改用 `scoop update adc`。
+
 ## 配置
 
 界面语言默认跟随系统，可用环境变量 `ADC_LANG=en|zh` 或配置项 `lang` 覆盖。

@@ -1,8 +1,11 @@
 mod cmd;
 mod config;
 mod i18n;
+mod init;
 mod ip;
 mod picker;
+mod update;
+mod use_cmd;
 
 use config::Config;
 use i18n::{Msg, t};
@@ -10,7 +13,7 @@ use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::process::{Command, exit};
 
-fn find_adb(cfg: &Config) -> PathBuf {
+pub fn find_adb(cfg: &Config) -> PathBuf {
     if let Ok(p) = std::env::var("ADC_ADB") {
         return p.into();
     }
@@ -29,14 +32,14 @@ fn find_adb(cfg: &Config) -> PathBuf {
         })
 }
 
-fn list_devices(adb: &PathBuf) -> Vec<picker::Device> {
+pub fn list_devices(adb: &PathBuf) -> Vec<picker::Device> {
     let out = match Command::new(adb).args(["devices", "-l"]).output() {
         Ok(o) => o,
         Err(_) => return vec![],
     };
     String::from_utf8_lossy(&out.stdout)
         .lines()
-        .skip(1)
+        .filter(|l| !l.starts_with("List of") && !l.starts_with('*'))
         .filter_map(|l| {
             let mut it = l.split_whitespace();
             let serial = it.next()?.to_string();
@@ -58,7 +61,18 @@ fn main() {
     if args.first().map(String::as_str) == Some("--adc-info") {
         println!("{}", t(Msg::InfoConfig, &[&config::config_path().map(|p| p.display().to_string()).unwrap_or_default()]));
         println!("{}", t(Msg::InfoAliases, &[&format!("{:?}", cfg.aliases)]));
+        println!("{}", t(Msg::InfoVersion, &[&env!("CARGO_PKG_VERSION")]));
         return;
+    }
+
+    #[cfg(windows)]
+    update::cleanup_old();
+
+    match args.first().map(String::as_str) {
+        Some("update") => exit(update::run(&args[1..])),
+        Some("init") => exit(init::run(&args[1..])),
+        Some("use") => exit(use_cmd::run(&args[1..], &find_adb(&cfg))),
+        _ => {}
     }
 
     let adb = find_adb(&cfg);
@@ -94,12 +108,12 @@ fn main() {
                     }
                     exit(1);
                 }
-                match picker::pick(&devs) {
-                    Some(i) => {
+                match picker::pick(&devs, None, false) {
+                    picker::Pick::Item(i) => {
                         eprintln!("{}", t(Msg::UsingDevice, &[&devs[i].serial]));
                         args.splice(0..0, ["-s".to_string(), devs[i].serial.clone()]);
                     }
-                    None => exit(130),
+                    _ => exit(130),
                 }
             }
         }
