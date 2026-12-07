@@ -26,6 +26,8 @@ pub struct Config {
     /// 补全 IP 时偏好的网段前缀，按优先级排列，如 ["192.168.5.", "10."]。
     /// 为空则使用默认路由对应网卡的 IP。
     pub ip_prefer: Vec<String>,
+    /// 界面语言："en" / "zh"；留空则跟随系统。
+    pub lang: Option<String>,
 }
 
 pub fn config_path() -> Option<PathBuf> {
@@ -42,7 +44,7 @@ impl Config {
             .map(|s| match toml::from_str::<Config>(&s) {
                 Ok(c) => c,
                 Err(e) => {
-                    eprintln!("adc: 配置文件解析失败，已忽略: {e}");
+                    eprintln!("{}", crate::i18n::t(crate::i18n::Msg::ConfigParseFail, &[&e]));
                     Config::default()
                 }
             })

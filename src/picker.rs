@@ -1,4 +1,5 @@
 use console::{Key, Term};
+use crate::i18n::{Msg, t};
 use std::io::Write;
 
 pub struct Device {
@@ -19,7 +20,7 @@ pub fn pick(devices: &[Device]) -> Option<usize> {
             let _ = term.clear_last_lines(n + 1);
         }
         first = false;
-        let _ = writeln!(term, "检测到多个设备，请选择 (↑↓ 移动, 数字直选, 回车确认, Esc 取消){}", if digits.is_empty() { String::new() } else { format!(" > {digits}") });
+        let _ = writeln!(term, "{}{}", t(Msg::PickHeader, &[]), if digits.is_empty() { String::new() } else { format!(" > {digits}") });
         for (i, d) in devices.iter().enumerate() {
             let line = format!("{:>2}. {}  {}", i + 1, d.serial, d.desc);
             if i == cur {

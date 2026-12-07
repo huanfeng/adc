@@ -1,40 +1,45 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # adc
 
-adb 的增强包装器（Rust，跨平台），完全透传 adb 原生参数：
+A cross-platform (Rust) wrapper around `adb`. All native adb arguments pass through unchanged.
 
-- `adc connect 57` → 自动补全为本机局域网网段的 `x.x.x.57`
-- 命令简写：`adc d`、`adc s`、`adc con`（唯一前缀或配置别名）
-- 多设备且未指定目标时，交互菜单选择（方向键 / 数字）；非交互终端直接报错，不会卡住
-- `adc --adc-info` 查看配置路径与别名
+- `adc connect 57` → expands to `x.x.x.57` on your LAN subnet
+- Command abbreviations: `adc d`, `adc s`, `adc con` (unique prefix or configured alias)
+- With several devices and no target given, an interactive menu (arrows / digits) appears; in a non-interactive terminal it fails fast instead of hanging
+- `adc --adc-info` shows the config path and aliases
 
-## 安装
+## Install
 
-| 平台 | 命令 |
+| Platform | Command |
 |---|---|
 | Linux / macOS | `curl -fsSL https://raw.githubusercontent.com/huanfeng/adc/main/install.sh \| sh` |
 | Windows (PowerShell) | `irm https://raw.githubusercontent.com/huanfeng/adc/main/install.ps1 \| iex` |
-| Scoop | `scoop bucket add adc https://github.com/huanfeng/adc` 然后 `scoop install adc` |
+| Scoop | `scoop bucket add adc https://github.com/huanfeng/adc` then `scoop install adc` |
 
-## 卸载
+## Uninstall
 
-| 平台 | 命令 |
+| Platform | Command |
 |---|---|
-| Linux / macOS | `curl -fsSL .../install.sh \| sh -s -- --uninstall`（加 `--purge` 同时删配置） |
-| Windows (PowerShell) | `$env:ADC_UNINSTALL=1; irm .../install.ps1 \| iex`（设为 `purge` 同时删配置） |
-| Scoop | `scoop uninstall adc`（加 `-p` 同时删配置） |
+| Linux / macOS | `curl -fsSL .../install.sh \| sh -s -- --uninstall` (`--purge` also removes config) |
+| Windows (PowerShell) | `$env:ADC_UNINSTALL=1; irm .../install.ps1 \| iex` (`purge` also removes config) |
+| Scoop | `scoop uninstall adc` (`-p` also removes config) |
 
-## 配置
+## Configuration
 
-默认路径：Windows `%APPDATA%\adc\config.toml`，Linux `~/.config/adc/config.toml`，macOS `~/Library/Application Support/adc/config.toml`。
-通过 Scoop 安装时，配置存放在 `scoop\persist\adc\config.toml`（由 `ADC_CONFIG` 指定，升级不丢失）。
+The UI language follows the system by default; override with env `ADC_LANG=en|zh` or the `lang` option.
+
+Default path: Windows `%APPDATA%\adc\config.toml`, Linux `~/.config/adc/config.toml`, macOS `~/Library/Application Support/adc/config.toml`.
+With Scoop the config lives in `scoop\persist\adc\config.toml` (via `ADC_CONFIG`, survives upgrades).
 
 ```toml
-adb_path = "/path/to/adb"      # 可选，默认在 PATH 中查找
-ip_prefer = ["192.168.5."]     # 可选，补全 IP 时偏好的网段
+adb_path = "/path/to/adb"      # optional; default: search PATH
+ip_prefer = ["192.168.5."]     # optional; preferred subnet when expanding IPs
+lang = "en"                    # optional; en / zh, default: follow system
 [aliases]
 de = "devices"
 ```
 
-## 发布
+## Release
 
-打 tag `vX.Y.Z` 并推送，GitHub Actions 会构建五个平台的产物，并自动更新 `bucket/adc.json` 的版本与哈希。
+Push a tag `vX.Y.Z`; GitHub Actions builds five platforms and updates `bucket/adc.json` (version and hash).

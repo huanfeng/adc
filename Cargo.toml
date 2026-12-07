@@ -8,6 +8,7 @@ console = "0.16.7"
 dirs = "7.0.0"
 local-ip-address = "0.6.15"
 serde = { version = "1.0.229", features = ["derive"] }
+sys-locale = "0.3.2"
 toml = "1.2.3"
 
 [profile.release]

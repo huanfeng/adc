@@ -1,9 +1,11 @@
 mod cmd;
 mod config;
+mod i18n;
 mod ip;
 mod picker;
 
 use config::Config;
+use i18n::{Msg, t};
 use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::process::{Command, exit};
@@ -22,7 +24,7 @@ fn find_adb(cfg: &Config) -> PathBuf {
         .map(|d| d.join(name))
         .find(|p| p.is_file())
         .unwrap_or_else(|| {
-            eprintln!("adc: 找不到 adb，请加入 PATH，或设置 ADC_ADB / 配置文件 adb_path");
+            eprintln!("{}", t(Msg::AdbNotFound, &[]));
             exit(127);
         })
 }
@@ -48,12 +50,14 @@ fn list_devices(adb: &PathBuf) -> Vec<picker::Device> {
 }
 
 fn main() {
+    i18n::init(None);
     let cfg = Config::load();
+    i18n::init(cfg.lang.as_deref());
     let mut args: Vec<String> = std::env::args().skip(1).collect();
 
     if args.first().map(String::as_str) == Some("--adc-info") {
-        println!("配置文件: {:?}", config::config_path());
-        println!("别名: {:?}", cfg.aliases);
+        println!("{}", t(Msg::InfoConfig, &[&config::config_path().map(|p| p.display().to_string()).unwrap_or_default()]));
+        println!("{}", t(Msg::InfoAliases, &[&format!("{:?}", cfg.aliases)]));
         return;
     }
 
@@ -64,7 +68,7 @@ fn main() {
         match cmd::resolve(&args[idx], &cfg) {
             cmd::Resolved::Cmd(c) => args[idx] = c,
             cmd::Resolved::Ambiguous(h) => {
-                eprintln!("adc: 命令 '{}' 有歧义，可选: {}\n可在配置文件 [aliases] 中指定", args[idx], h.join(", "));
+                eprintln!("{}\n{}", t(Msg::Ambiguous, &[&args[idx], &h.join(", ")]), t(Msg::AmbiguousHint, &[]));
                 exit(2);
             }
         }
@@ -84,7 +88,7 @@ fn main() {
             let devs = list_devices(&adb);
             if devs.len() > 1 {
                 if !(std::io::stdin().is_terminal() && std::io::stderr().is_terminal()) {
-                    eprintln!("adc: 检测到多个设备但当前不是交互式终端，请用 -s 或 ANDROID_SERIAL 指定:");
+                    eprintln!("{}", t(Msg::MultiNonTty, &[]));
                     for d in &devs {
                         eprintln!("  {}  {}", d.serial, d.desc);
                     }
@@ -92,7 +96,7 @@ fn main() {
                 }
                 match picker::pick(&devs) {
                     Some(i) => {
-                        eprintln!("adc: 使用设备 {}", devs[i].serial);
+                        eprintln!("{}", t(Msg::UsingDevice, &[&devs[i].serial]));
                         args.splice(0..0, ["-s".to_string(), devs[i].serial.clone()]);
                     }
                     None => exit(130),
@@ -104,7 +108,7 @@ fn main() {
     match Command::new(&adb).args(&args).status() {
         Ok(s) => exit(s.code().unwrap_or(1)),
         Err(e) => {
-            eprintln!("adc: 无法执行 {}: {e}", adb.display());
+            eprintln!("{}", t(Msg::ExecFail, &[&adb.display(), &e]));
             exit(127);
         }
     }
